@@ -1,0 +1,4 @@
+[deploy]
+cpuLimit = 0.5
+memoryLimit = 512
+startCommand = "node --no-deprecation index.js"

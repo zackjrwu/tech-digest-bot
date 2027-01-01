@@ -1,0 +1,15 @@
+services:
+    postgres:
+        image: pgvector/pgvector:pg16
+        container_name: tech-bot-db
+        environment:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: localdev
+            POSTGRES_DB: tech_bot
+        ports:
+            - '5432:5432'
+        volumes:
+            - tech-bot-pgdata:/var/lib/postgresql/data
+
+volumes:
+    tech-bot-pgdata:

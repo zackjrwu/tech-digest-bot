@@ -1,0 +1,50 @@
+{
+    "name": "tech-digest-bot",
+    "version": "1.0.0",
+    "type": "module",
+    "main": "index.js",
+    "scripts": {
+        "db:push": "drizzle-kit push",
+        "db:generate": "drizzle-kit generate",
+        "db:migrate": "drizzle-kit migrate",
+        "start": "node --no-deprecation index.js",
+        "lint": "eslint .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "test": "vitest run",
+        "test:morning": "DRY_RUN=true node index.js --now morning",
+        "test:evening": "DRY_RUN=true node index.js --now evening"
+    },
+    "dependencies": {
+        "@anthropic-ai/sdk": "^0.39.0",
+        "@mozilla/readability": "^0.6.0",
+        "@notionhq/client": "^5.14.0",
+        "axios": "^1.7.0",
+        "dotenv": "^16.4.0",
+        "drizzle-kit": "^0.31.10",
+        "drizzle-orm": "^0.45.1",
+        "drizzle-zod": "^0.8.3",
+        "jsdom": "^28.1.0",
+        "node-cron": "^4.7.0",
+        "openai": "^6.34.0",
+        "pg": "^8.20.0",
+        "pino": "^10.3.1",
+        "rss-parser": "^3.13.0",
+        "zod": "^4.3.6"
+    },
+    "overrides": {
+        "esbuild": "^0.25.4"
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "eslint": "^10.1.0",
+        "eslint-config-prettier": "^10.1.8",
+        "prettier": "^3.8.1",
+        "vitest": "^4.1.2"
+    },
+    "license": "MIT",
+    "private": true,
+    "engines": {
+        "node": ">=24"
+    }
+}
