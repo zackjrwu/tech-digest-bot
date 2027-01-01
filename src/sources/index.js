@@ -3,7 +3,7 @@ import axios from 'axios';
 import { JSDOM } from 'jsdom';
 import logger from '../logger.js';
 
-const USER_AGENT = 'tech-digest-bot/1.0 (RSS reader; +https://github.com/zackjrwu/tech-digest-bot)';
+const USER_AGENT = 'tech-digest-bot/1.0 (RSS reader)';
 const parser = new Parser({ timeout: 15000, headers: { 'User-Agent': USER_AGENT } });
 
 // Hacker News — 篩 score >= 100
