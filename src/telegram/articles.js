@@ -4,6 +4,7 @@ import { getLastDigestArticles } from '../summarizer.js';
 import { fetchArticleContent, translateArticle, translateBatchMultiple, getTranslateMode } from '../articleFetcher.js';
 import { saveToNotion } from '../notion.js';
 import { logEvent } from '../db/index.js';
+import { translateErrorReason } from '../errorMap.js';
 import { sendMessage, sendPlainMessage, escapeMarkdown } from './api.js';
 import { checkTranslateLimit, recordTranslateSuccess } from './rateLimit.js';
 
@@ -57,7 +58,7 @@ async function processSingleArticle(chatId, articleNum, article) {
             inputTokens = result.inputTokens;
             outputTokens = result.outputTokens;
         } catch (err) {
-            failReason = `翻譯失敗：${err.message}`;
+            failReason = `翻譯失敗：${translateErrorReason(err)}`;
         }
     }
 
@@ -193,6 +194,9 @@ async function handleBatch(chatId, valid, articles, requestStart, sessionId) {
                 }
             } else {
                 translationMap = batchResult.results;
+                for (const [id, message] of batchResult.errors) {
+                    translateFailureReasons.set(id, `翻譯失敗：${translateErrorReason({ message })}`);
+                }
                 batchInputTokens = batchResult.inputTokens;
                 batchOutputTokens = batchResult.outputTokens;
             }
@@ -212,7 +216,7 @@ async function handleBatch(chatId, valid, articles, requestStart, sessionId) {
             // 整批失敗，全部標記為翻譯失敗
             for (const f of fetched) {
                 translationMap.set(String(f.num), null);
-                translateFailureReasons.set(String(f.num), `翻譯失敗：批次整批失敗（${err.message}）`);
+                translateFailureReasons.set(String(f.num), `翻譯失敗：批次整批失敗（${translateErrorReason(err)}）`);
             }
         }
     }
@@ -375,8 +379,12 @@ export async function handleArticleRequest(chatId, numbers) {
         await handleBatch(chatId, valid, articles, requestStart, sessionId);
     } else {
         // Realtime 或單篇：逐篇處理
-        for (const num of valid) {
+        for (const [i, num] of valid.entries()) {
             const articleStart = Date.now();
+            // 翻一篇可能要一兩分鐘，多篇時先說一聲，避免看起來像沒反應
+            if (valid.length > 1) {
+                await sendMessage(chatId, `🔄 正在翻譯第 ${i + 1} 篇（共 ${valid.length} 篇）...`).catch(() => {});
+            }
             const result = await processSingleArticle(chatId, num, articles[num]);
             if (result.success) {
                 savedArticles.add(num);

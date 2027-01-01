@@ -1,4 +1,5 @@
 import { createWithFallback } from './claudeClient.js';
+import { getResponseText } from './claudeResponse.js';
 import { isBlockedUrl } from './blockedDomains.js';
 import logger from './logger.js';
 
@@ -18,7 +19,7 @@ export async function selectAndSummarize(articles, _count = 10) {
         .join('\n\n');
 
     const { response, fallback } = await createWithFallback({
-        max_tokens: 3500,
+        max_tokens: 8000, // 含思考用量
         messages: [
             {
                 role: 'user',
@@ -59,8 +60,7 @@ ${articleList}
         ],
     });
 
-    const text = response.content?.[0]?.text;
-    if (!text) throw new Error('Claude 回傳空內容');
+    const text = getResponseText(response);
     const inputTokens = response.usage?.input_tokens || 0;
     const outputTokens = response.usage?.output_tokens || 0;
     if (fallback) logger.info('本次 digest 使用備用模型完成');

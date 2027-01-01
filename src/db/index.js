@@ -91,8 +91,8 @@ export async function logDedupObservations(rows) {
 export async function queryCost() {
     const costExpr = sql`
         ROUND(
-            SUM(CASE WHEN translate_mode = 'batch' THEN input_tokens * 0.0000015 ELSE input_tokens * 0.000003 END) +
-            SUM(CASE WHEN translate_mode = 'batch' THEN output_tokens * 0.0000075 ELSE output_tokens * 0.000015 END)
+            SUM(CASE WHEN translate_mode = 'batch' THEN input_tokens * 0.000001 ELSE input_tokens * 0.000002 END) +
+            SUM(CASE WHEN translate_mode = 'batch' THEN output_tokens * 0.000005 ELSE output_tokens * 0.00001 END)
         , 4)
     `;
     const [totalRes, monthRes, digestRes, realtimeRes, batchRes, embeddingRes, embeddingMonthRes] = await Promise.all([
@@ -103,13 +103,13 @@ export async function queryCost() {
             sql`SELECT ${costExpr} AS usd FROM logs WHERE input_tokens IS NOT NULL AND event != 'embedding' AND id > 39 AND created_at >= DATE_TRUNC('month', NOW())`,
         ),
         db.execute(
-            sql`SELECT ROUND(SUM(input_tokens * 0.000003 + output_tokens * 0.000015), 4) AS usd FROM logs WHERE input_tokens IS NOT NULL AND event IN ('digest_sent', 'digest_summary')`,
+            sql`SELECT ROUND(SUM(input_tokens * 0.000002 + output_tokens * 0.00001), 4) AS usd FROM logs WHERE input_tokens IS NOT NULL AND event IN ('digest_sent', 'digest_summary')`,
         ),
         db.execute(
-            sql`SELECT ROUND(SUM(input_tokens * 0.000003 + output_tokens * 0.000015), 4) AS usd FROM logs WHERE input_tokens IS NOT NULL AND translate_mode = 'realtime'`,
+            sql`SELECT ROUND(SUM(input_tokens * 0.000002 + output_tokens * 0.00001), 4) AS usd FROM logs WHERE input_tokens IS NOT NULL AND translate_mode = 'realtime'`,
         ),
         db.execute(
-            sql`SELECT ROUND(SUM(input_tokens * 0.0000015 + output_tokens * 0.0000075), 4) AS usd FROM logs WHERE input_tokens IS NOT NULL AND translate_mode = 'batch' AND event = 'translate_request' AND id > 39`,
+            sql`SELECT ROUND(SUM(input_tokens * 0.000001 + output_tokens * 0.000005), 4) AS usd FROM logs WHERE input_tokens IS NOT NULL AND translate_mode = 'batch' AND event = 'translate_request' AND id > 39`,
         ),
         db.execute(sql`SELECT ROUND(SUM(input_tokens * 0.00000002), 6) AS usd FROM logs WHERE event = 'embedding'`),
         db.execute(

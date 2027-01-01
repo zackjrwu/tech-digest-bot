@@ -79,6 +79,7 @@ The bot only answers the chat in `TELEGRAM_CHAT_ID` and ignores everyone else.
 | `NOTION_API_KEY`, `NOTION_DATABASE_ID` | Saves translations to Notion. Create an [integration](https://www.notion.so/my-integrations), open your database, choose `...` → `Connect to` → your integration, then copy the 32-character ID from the database URL |
 | `OPENAI_API_KEY`                       | Detects the same story on different sites                                                                                                                                                                             |
 | `GITHUB_TOKEN`, `GITHUB_REPO`          | Opens an issue when the weekly check finds a problem. `GITHUB_REPO` looks like `owner/repo`                                                                                                                           |
+| `TRANSLATE_MODE`                       | Translation mode at startup: `realtime` (default) or `batch`. `/mode` changes it until the next restart                                                                                                               |
 
 ### 4. Start
 

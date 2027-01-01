@@ -14,6 +14,8 @@ export const NOTION_DATABASE_ID = process.env.NOTION_DATABASE_ID || '';
 export const OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
 export const GITHUB_TOKEN = process.env.GITHUB_TOKEN || '';
 export const GITHUB_REPO = process.env.GITHUB_REPO || '';
+// 啟動時的翻譯模式：realtime 或 batch，可用 /mode 臨時切換
+export const TRANSLATE_MODE = (process.env.TRANSLATE_MODE || 'realtime').trim().toLowerCase();
 export const PORT = process.env.PORT || 3000;
 export const DRY_RUN = !!process.env.DRY_RUN;
 export const RAILWAY_ENVIRONMENT = process.env.RAILWAY_ENVIRONMENT || '';
@@ -29,6 +31,10 @@ export function validateRequired() {
         .map(([k]) => k);
     if (missing.length > 0) {
         logger.fatal({ missing }, '缺少必要環境變數');
+        process.exit(1);
+    }
+    if (!['realtime', 'batch'].includes(TRANSLATE_MODE)) {
+        logger.fatal({ TRANSLATE_MODE }, 'TRANSLATE_MODE 只能是 realtime 或 batch');
         process.exit(1);
     }
     if (!NOTION_API_KEY || !NOTION_DATABASE_ID) {

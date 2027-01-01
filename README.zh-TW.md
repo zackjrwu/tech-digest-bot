@@ -82,18 +82,19 @@ tests/                      # Vitest 單元測試（npm test）
 
 ## 環境變數
 
-| 變數                 | 必填 | 說明                                              |
-| -------------------- | ---- | ------------------------------------------------- |
-| `TELEGRAM_BOT_TOKEN` | ✅   | Telegram Bot Token                                |
-| `TELEGRAM_CHAT_ID`   | ✅   | 授權的 Telegram Chat ID                           |
-| `ANTHROPIC_API_KEY`  | ✅   | Anthropic API 金鑰                                |
-| `DATABASE_URL`       | ✅   | PostgreSQL 連線字串                               |
-| `NOTION_API_KEY`     | ⬜   | Notion Integration Token                          |
-| `NOTION_DATABASE_ID` | ⬜   | Notion Database ID                                |
-| `OPENAI_API_KEY`     | ⬜   | OpenAI API 金鑰（語意去重用，未設定則跳過）       |
-| `GITHUB_TOKEN`       | ⬜   | GitHub PAT（週健康檢查開 Issue 用，需 repo 權限） |
-| `GITHUB_REPO`        | ⬜   | GitHub 倉庫名稱，格式 `owner/repo`                |
-| `LOG_LEVEL`          | ⬜   | Log level（預設 `info`）                          |
+| 變數                 | 必填 | 說明                                                                              |
+| -------------------- | ---- | --------------------------------------------------------------------------------- |
+| `TELEGRAM_BOT_TOKEN` | ✅   | Telegram Bot Token                                                                |
+| `TELEGRAM_CHAT_ID`   | ✅   | 授權的 Telegram Chat ID                                                           |
+| `ANTHROPIC_API_KEY`  | ✅   | Anthropic API 金鑰                                                                |
+| `DATABASE_URL`       | ✅   | PostgreSQL 連線字串                                                               |
+| `NOTION_API_KEY`     | ⬜   | Notion Integration Token                                                          |
+| `NOTION_DATABASE_ID` | ⬜   | Notion Database ID                                                                |
+| `OPENAI_API_KEY`     | ⬜   | OpenAI API 金鑰（語意去重用，未設定則跳過）                                       |
+| `GITHUB_TOKEN`       | ⬜   | GitHub PAT（週健康檢查開 Issue 用，需 repo 權限）                                 |
+| `GITHUB_REPO`        | ⬜   | GitHub 倉庫名稱，格式 `owner/repo`                                                |
+| `TRANSLATE_MODE`     | ⬜   | 啟動時的翻譯模式：`realtime`（預設）或 `batch`；用 `/mode` 切換的設定重啟後會還原 |
+| `LOG_LEVEL`          | ⬜   | Log level（預設 `info`）                                                          |
 
 ## 取得必要金鑰
 

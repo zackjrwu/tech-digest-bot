@@ -1,4 +1,14 @@
+const NO_CREDIT_MESSAGE = '💳 Claude 額度用完了，請到 console.anthropic.com 的 Billing 加值後再試';
+
+function isOutOfCredit(err) {
+    return err.status === 402 || /credit balance is too low/i.test(err.message || '');
+}
+
 const errorRules = [
+    {
+        match: isOutOfCredit,
+        userMessage: NO_CREDIT_MESSAGE,
+    },
     {
         match: (err) => err.status === 529 || err.message?.includes('overloaded'),
         userMessage: '⚠️ Claude API 伺服器忙碌中，請稍後再試',
@@ -24,4 +34,11 @@ const errorRules = [
 export function friendlyError(err) {
     const rule = errorRules.find((r) => r.match(err));
     return rule ? rule.userMessage : `❌ 發生未預期的錯誤，請稍後再試`;
+}
+
+/**
+ * 翻譯失敗的原因：額度不足時給明確說明，其餘保留原始訊息方便查問題
+ */
+export function translateErrorReason(err) {
+    return isOutOfCredit(err) ? NO_CREDIT_MESSAGE : err.message;
 }

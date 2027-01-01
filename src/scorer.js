@@ -1,4 +1,5 @@
-import { client, FALLBACK_MODEL } from './claudeClient.js';
+import { client, FALLBACK_MODEL, OUTPUT_CONFIG } from './claudeClient.js';
+import { getResponseText } from './claudeResponse.js';
 import logger from './logger.js';
 
 const BATCH_SIZE = 20;
@@ -28,10 +29,11 @@ ${batch.map((a, j) => `[${j}] ${a.title}\n${a.summary || ''}`).join('\n\n')}`;
         try {
             const response = await client.messages.create({
                 model: FALLBACK_MODEL,
-                max_tokens: 300,
+                max_tokens: 4000, // 含思考用量
+                output_config: OUTPUT_CONFIG,
                 messages: [{ role: 'user', content: prompt }],
             });
-            const text = response.content?.[0]?.text || '';
+            const text = getResponseText(response);
             const jsonMatch = text.match(/\[[\s\S]*\]/);
             if (!jsonMatch) {
                 logger.warn({ batchStart: i }, '品質評分回傳格式異常，此批次跳過');

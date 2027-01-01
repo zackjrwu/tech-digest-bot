@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { friendlyError } from '../src/errorMap.js';
+import { friendlyError, translateErrorReason } from '../src/errorMap.js';
 
 describe('friendlyError', () => {
     it('529 overloaded 回傳忙碌訊息', () => {
@@ -28,5 +28,15 @@ describe('friendlyError', () => {
 
     it('message 包含 overloaded 也匹配', () => {
         expect(friendlyError({ message: 'server overloaded' })).toContain('伺服器忙碌');
+    });
+
+    it('額度不足時提醒加值', () => {
+        const err = { status: 400, message: '400 {"error":{"message":"Your credit balance is too low to access"}}' };
+        expect(friendlyError(err)).toContain('額度用完');
+        expect(translateErrorReason(err)).toContain('額度用完');
+    });
+
+    it('其他翻譯錯誤保留原始訊息', () => {
+        expect(translateErrorReason(new Error('空內容'))).toBe('空內容');
     });
 });

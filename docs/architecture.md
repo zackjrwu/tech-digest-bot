@@ -52,7 +52,7 @@ digest.js — runDigest(session)
     ├─ 4. scorer.js ── scoreArticles() + filterByQuality()
     │     用 Claude Haiku 對候選文章批量評分（每批 20 篇，1-10 分）
     │     過濾 score < 6 的文章；若過濾後 < 15 篇則退回全部，避免策展斷貨
-    │     預估月成本 ≈ $0.42（Haiku 輸入端）
+    │     預估月成本 ≈ $0.06（Haiku 5.5 輸入端，不含輸出與思考）
     │     ▼
     │     回傳含 qualityScore 的文章陣列
     │
@@ -159,12 +159,12 @@ poll(failCount=0) ◄───────────────────�
 ```
 claudeClient.js — createWithFallback(params)
     │
-    ├─ 嘗試 PRIMARY_MODEL（claude-sonnet-4-6）
+    ├─ 嘗試 PRIMARY_MODEL（claude-sonnet-5-6）
     │
     ├─ 成功 → 回傳 { response, fallback: false }
     │
     └─ 失敗且 status === 529（overloaded_error）
-        └─ 改用 FALLBACK_MODEL（claude-haiku-4-5-20251001）
+        └─ 改用 FALLBACK_MODEL（claude-haiku-5-5）
             └─ 回傳 { response, fallback: true }
 ```
 

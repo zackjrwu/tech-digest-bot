@@ -1,14 +1,15 @@
 import axios from 'axios';
 import { JSDOM } from 'jsdom';
 import { Readability } from '@mozilla/readability';
-import { client, createWithFallback, PRIMARY_MODEL } from './claudeClient.js';
-import { ANTHROPIC_API_KEY } from './config.js';
+import { client, createWithFallback, OUTPUT_CONFIG, PRIMARY_MODEL } from './claudeClient.js';
+import { getResponseText } from './claudeResponse.js';
+import { ANTHROPIC_API_KEY, TRANSLATE_MODE } from './config.js';
 import logger from './logger.js';
 import { validateUrl, safeRequestOptions, isBlockedAddressError } from './safeUrl.js';
 
 const MIN_CONTENT_LENGTH = 500;
 const MAX_CONTENT_LENGTH = 12000;
-const MAX_TRANSLATE_TOKENS = 10000;
+const MAX_TRANSLATE_TOKENS = 16000; // 含思考用量
 
 const REQUEST_HEADERS = {
     'User-Agent':
@@ -25,7 +26,7 @@ const REQUEST_HEADERS = {
 };
 
 // 翻譯模式：realtime（即時）或 batch（批次，半價）
-let translateMode = 'realtime';
+let translateMode = TRANSLATE_MODE;
 
 export function getTranslateMode() {
     return translateMode;
@@ -110,9 +111,13 @@ async function translateRealtime(title, content) {
         messages: [{ role: 'user', content: buildTranslatePrompt(title, content) }],
     });
     if (fallback) logger.info('本次翻譯使用備用模型完成');
-    const text = response.content?.[0]?.text;
-    if (!text) throw new Error('翻譯失敗：Claude 回傳空內容');
+    const text = getResponseText(response);
     return { text, inputTokens: response.usage?.input_tokens || 0, outputTokens: response.usage?.output_tokens || 0 };
+}
+
+// Batch 中單篇請求失敗時，Claude 回傳的錯誤訊息
+function batchItemError(entry) {
+    return entry?.result?.error?.error?.message;
 }
 
 /**
@@ -126,6 +131,7 @@ async function translateBatch(title, content) {
                 params: {
                     model: PRIMARY_MODEL,
                     max_tokens: MAX_TRANSLATE_TOKENS,
+                    output_config: OUTPUT_CONFIG,
                     messages: [{ role: 'user', content: buildTranslatePrompt(title, content) }],
                 },
             },
@@ -171,17 +177,23 @@ async function translateBatch(title, content) {
             }
 
             if (!entry || entry.result?.type !== 'succeeded') {
-                throw new Error('Batch 翻譯失敗');
+                // Claude 已給出最終結果，重新下載也不會改變，直接結束
+                throw Object.assign(new Error(batchItemError(entry) || 'Batch 翻譯失敗'), { isFinal: true });
             }
 
-            const text = entry.result.message?.content?.[0]?.text;
-            if (!text) throw new Error('翻譯失敗：Claude 回傳空內容');
+            let text;
+            try {
+                text = getResponseText(entry.result.message);
+            } catch (err) {
+                throw Object.assign(err, { isFinal: true });
+            }
             return {
                 text,
                 inputTokens: entry.result.message?.usage?.input_tokens || 0,
                 outputTokens: entry.result.message?.usage?.output_tokens || 0,
             };
         } catch (err) {
+            if (err.isFinal) throw err;
             lastErr = err;
             if (attempt < 2) {
                 logger.warn({ attempt: attempt + 1, err: err.message }, 'Batch 結果取得失敗，重試中');
@@ -216,6 +228,7 @@ export async function translateBatchMultiple(items, { onParseError, onProgress, 
             params: {
                 model: PRIMARY_MODEL,
                 max_tokens: MAX_TRANSLATE_TOKENS,
+                output_config: OUTPUT_CONFIG,
                 messages: [{ role: 'user', content: buildTranslatePrompt(item.title, item.content) }],
             },
         })),
@@ -260,6 +273,7 @@ export async function translateBatchMultiple(items, { onParseError, onProgress, 
 
             const lines = resultsText.trim().split('\n').filter(Boolean);
             const results = new Map();
+            const errors = new Map();
             let inputTokens = 0;
             let outputTokens = 0;
 
@@ -272,14 +286,22 @@ export async function translateBatchMultiple(items, { onParseError, onProgress, 
                     onParseError?.();
                     continue;
                 }
-                const text =
-                    entry.result?.type === 'succeeded' ? entry.result.message?.content?.[0]?.text || null : null;
+                let text = null;
+                let itemError = batchItemError(entry);
+                if (entry.result?.type === 'succeeded') {
+                    try {
+                        text = getResponseText(entry.result.message);
+                    } catch (err) {
+                        itemError = err.message;
+                    }
+                }
                 results.set(entry.custom_id, text);
+                if (itemError) errors.set(entry.custom_id, itemError);
                 inputTokens += entry.result.message?.usage?.input_tokens || 0;
                 outputTokens += entry.result.message?.usage?.output_tokens || 0;
             }
 
-            return { results, inputTokens, outputTokens };
+            return { results, errors, inputTokens, outputTokens };
         } catch (err) {
             lastErr = err;
             if (attempt < 2) {
